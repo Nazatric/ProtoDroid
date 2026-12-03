@@ -30,6 +30,16 @@ def test_generated_patch() -> None:
         patcher.apply(root)
         check(target.read_text(encoding="utf-8") == patched, "applying the generated patch twice changed the file")
 
+        # The v0.15 Pages fallback was emitted with the old helper name. Upgrade only its exact gate.
+        legacy = "before\n" + patcher.LEGACY + "\nafter\n"
+        target.write_text(legacy, encoding="utf-8")
+        patcher.apply(root)
+        upgraded = target.read_text(encoding="utf-8")
+        check(upgraded.count(patcher.NEW) == 1 and patcher.LEGACY not in upgraded,
+              "the legacy generated gate was not migrated to the built-in callback")
+        patcher.apply(root)
+        check(target.read_text(encoding="utf-8") == upgraded, "reapplying the migrated policy changed the file")
+
         duplicate = patcher.OLD + "\n" + patcher.OLD
         target.write_text(duplicate, encoding="utf-8")
         try:
@@ -39,6 +49,17 @@ def test_generated_patch() -> None:
         else:
             raise AssertionError("ambiguous generated source was accepted")
         check(target.read_text(encoding="utf-8") == duplicate, "failed patch changed ambiguous generated source")
+
+        duplicate_legacy = patcher.LEGACY + "\n" + patcher.LEGACY
+        target.write_text(duplicate_legacy, encoding="utf-8")
+        try:
+            patcher.apply(root)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("ambiguous legacy generated source was accepted")
+        check(target.read_text(encoding="utf-8") == duplicate_legacy,
+              "failed legacy patch changed ambiguous generated source")
 
         target.unlink()
         try:
