@@ -52,20 +52,6 @@
         </activity>
 
         <activity
-            android:name="com.protodroid.ModsActivity"
-            android:label="Prototype — Mods"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
-
-        <activity
-            android:name="com.protodroid.ModConfigActivity"
-            android:label="Prototype — Mod options"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
-
-        <activity
             android:name="com.protodroid.TouchLayoutActivity"
             android:label="Prototype — Touch layout"
             android:exported="false"

@@ -37,8 +37,7 @@ assert "if: github.event_name == 'pull_request'" in version_guard
 assert 'git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"' in version_guard
 assert 'python3 tools/check_android_version.py android/AndroidManifest.xml' in version_guard
 assert "python3 tools/test_android_version.py" in step("Test Android version policy")
-assert 'android/java/com/protodroid/ModConfig.java' in WORKFLOW
-assert 'android/java/com/protodroid/ImmersiveMode.java' in WORKFLOW
+assert 'android/java/com/protodroid/*.java' in WORKFLOW or 'android/java/com/protodroid/ImmersiveMode.java' in WORKFLOW
 assert 'tools/test_immersive_mode.py' in WORKFLOW
 verified_package = step("Verify APK and embedded Android DXVK")
 assert "source build/apk/package.txt" in verified_package

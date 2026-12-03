@@ -22,7 +22,6 @@
 #include "cpu_affinity.h"
 #include "diagnostics.h"
 #include "guest_time.h"
-#include "mod_platform.h"
 
 namespace native {
 
@@ -606,8 +605,8 @@ K(SetThreadPriority) {
     if (tid) {
         int r = setpriority(PRIO_PROCESS, id_t(tid), nice);
         Log("SetThreadPriority(%d) -> nice %d on tid %d%s", prio, nice, tid, r == 0 ? "" : " (not permitted)");
-        // THREAD_PRIORITY_HIGHEST: the engine's render thread; TIME_CRITICAL: its audio feeder
-        if (prio == 2 || prio >= 15) PerfHintAddThread(tid);
+        // Priority affects only the nice value. Ordinary-priority guest workers also contribute to frame work.
+        PerfHintAddThread(tid);
     }
     Return(c, 1, 2);
 }
@@ -807,9 +806,6 @@ K(CreateFileA) {
         case 4: flags |= O_CREAT; break;            // OPEN_ALWAYS
         case 5: flags |= O_TRUNC; break;            // TRUNCATE_EXISTING
     }
-    // Only an existing read-only open can be redirected. Saves, write/create/truncate modes and every path outside
-    // C:\Game retain HostPath's original routing; the overlay itself enforces that guest-directory boundary.
-    if (!write && disposition == 3) host = ModFilesResolveReadPath(name, host);
     struct stat st;
     bool existed = stat(host.c_str(), &st) == 0;
     if (existed && S_ISDIR(st.st_mode)) {
@@ -1008,7 +1004,7 @@ K(CopyFileA) {
 }
 K(GetFileAttributesA) {
     const char* name = Str(Arg(c, 0));
-    std::string host = ModFilesResolveReadPath(name, HostPath(name));
+    std::string host = HostPath(name);
     struct stat st;
     if (stat(host.c_str(), &st) != 0) {
         SetLastError(ErrnoToWin(errno));
@@ -1106,7 +1102,7 @@ K(DeviceIoControl) {
 K(OpenFile) {
     // OFSTRUCT-based open; the engine only probes for existence (OF_EXIST).
     const char* name = Str(Arg(c, 0));
-    std::string host = ModFilesResolveReadPath(name, HostPath(name));
+    std::string host = HostPath(name);
     struct stat st;
     bool exists = stat(host.c_str(), &st) == 0;
     Return(c, exists ? 1 : 0xffffffffu, 3);

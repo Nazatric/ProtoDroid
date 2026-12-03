@@ -28,7 +28,7 @@ body:
         - Audio or movies
         - Setup or launcher
         - Saves or updates
-        - Mods
+        - Engine fixes
         - Other
     validations:
       required: true

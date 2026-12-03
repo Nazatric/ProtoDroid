@@ -1,6 +1,6 @@
 # ProtoDroid 0.15 — research record
 
-Status: planning baseline, 2026-11-01. Work stays on `arena/78b126d7-protodroid`; 0.15 must remain **unmerged and unreleased**.
+Status: archived planning baseline, 2026-11-01. This historical plan describes features that have since changed; the mod platform is no longer shipped. Current behavior is in [README.md](../README.md) and [engine-fixes.md](engine-fixes.md). The old branch and release restrictions below are historical, not current instructions.
 
 ## Method and evidence boundary
 

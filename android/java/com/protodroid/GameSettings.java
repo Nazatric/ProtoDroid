@@ -77,10 +77,10 @@ final class GameSettings {
             }
             if (key.equals("render_height") || key.equals("texture_skip_mips") || key.equals("decode_16bit")
                     || key.equals("unlock_menu_fps") || key.equals("ui_scale")
-                    || key.equals("ui_vibrate") || key.equals("fix_button_tap_tick_rate")) {
+                    || key.equals("ui_vibrate")) {
                 return 1;
             }
-            if (key.equals("ui_cam") || key.equals("ui_opacity") || key.equals("fov_offset")) return 2;
+            if (key.equals("ui_cam") || key.equals("ui_opacity")) return 2;
             return 0;
         }
     }
@@ -125,24 +125,17 @@ final class GameSettings {
             case "display_orientation": return "Auto follows either landscape direction. Fixed directions can recover a device that chooses the wrong one; applies on the next Play.";
             case "ui_opacity": return "Changes touch-control visibility without changing game brightness.";
             case "ui_fps": return "Shows FPS, frame times, and app memory over the game.";
-            case "fov_offset": return "Offsets the camera field of view. Original uses the game's value.";
-            case "shadow_map_resolution": return "Optional shadow-map size override. Larger maps can cost performance and memory.";
-            case "remove_tick_rate_limit": return "Removes the identified simulation wait for high-refresh play. Leave Off for ordinary behavior.";
-            case "fix_button_tap_tick_rate": return "Adjusts button-tap timing only when Remove tick limit is enabled.";
-            case "prefer_loose_files": return "Prefers eligible unpacked game data while keeping saves and write paths unchanged.";
-            case "unlock_dev_menu": return "Experimental patch for the supported Steam engine build; other builds are left unchanged. Applies on the next Play.";
+            case "remove_tick_rate_limit": return "Removes only the identified simulation wait. Leave Off for the game's ordinary timing.";
+            case "unlock_dev_menu": return "Guarded patch for the supported Steam engine build; other builds remain unchanged. Applies on the next Play.";
             case "vram_report_mb": return "Changes the memory amount reported to the game; it does not add physical memory.";
-            case "dump_textures": return "Writes original DDS textures and replacement keys for mod authors. Uses extra storage.";
             default: return "Changes save automatically. Engine options apply on the next Play.";
         }
     }
 
     static int categoryOf(Setting setting) {
         if (setting.key.equals("touch_layout")) return CATEGORY_CONTROLS;
-        if (setting.key.equals("fov_offset") || setting.key.equals("shadow_map_resolution")
-                || setting.key.equals("remove_tick_rate_limit") || setting.key.equals("fix_button_tap_tick_rate")
-                || setting.key.equals("prefer_loose_files") || setting.key.equals("unlock_dev_menu")
-                || setting.key.equals("vram_report_mb") || setting.key.equals("dump_textures")) {
+        if (setting.key.equals("remove_tick_rate_limit") || setting.key.equals("unlock_dev_menu")
+                || setting.key.equals("vram_report_mb")) {
             return CATEGORY_FIXES;
         }
         if (setting.key.startsWith("game_")) return CATEGORY_GAME_VIDEO;
@@ -195,27 +188,14 @@ final class GameSettings {
             new Setting("Opacity", "ui_opacity", new String[] {"40%", "60%", "80%", "100%"},
                     new int[] {40, 60, 80, 100}, false),
             new Setting("Show FPS", "ui_fps", new String[] {"Off", "On"}, new int[] {0, 1}, false),
-            // Independent Android equivalents of Prototype Fix options. Every addition is opt-in apart from the
-            // existing QTE timing policy, which has no effect unless tick-limit removal is explicitly enabled.
-            new Setting("Field of view", "fov_offset",
-                    new String[] {"-20°", "-10°", "Original", "+10°", "+20°"},
-                    new int[] {-20, -10, 0, 10, 20}, true),
-            new Setting("Shadow map", "shadow_map_resolution",
-                    new String[] {"Game default", "512", "1024", "2048", "4096", "8192"},
-                    new int[] {0, 512, 1024, 2048, 4096, 8192}, true),
+            // Built-in engine fixes use the supported engine build only where their target is verified.
             new Setting("Remove tick limit", "remove_tick_rate_limit", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
-            new Setting("Button-tap timing", "fix_button_tap_tick_rate", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
-            new Setting("Prefer loose files", "prefer_loose_files", new String[] {"Off", "On"},
                     new int[] {0, 1}, true),
             new Setting("Developer menu", "unlock_dev_menu", new String[] {"Off", "On"},
                     new int[] {0, 1}, true),
             new Setting("Reported VRAM", "vram_report_mb",
                     new String[] {"DXVK default", "512 MiB", "1 GiB", "2 GiB", "3 GiB"},
                     new int[] {0, 512, 1024, 2048, 3072}, true),
-            new Setting("Dump original textures", "dump_textures", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
     };
 
     // Presets cover port graphics plus shadow/quality options. AA, FPS, battery and controls stay independent.

@@ -78,12 +78,6 @@ public class SetupActivity extends Activity {
                 }
 
                 @Override
-                public void onMods() {
-                    startActivity(new Intent(SetupActivity.this, ModsActivity.class));
-                    LauncherMotion.transition(SetupActivity.this);
-                }
-
-                @Override
                 public void onTouchLayout() {
                     startActivity(new Intent(SetupActivity.this, TouchLayoutActivity.class));
                     LauncherMotion.transition(SetupActivity.this);

@@ -1,6 +1,7 @@
 package com.protodroid;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Window;
@@ -32,6 +33,12 @@ public final class TouchLayoutActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) ImmersiveMode.apply(this);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (controls != null) controls.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override

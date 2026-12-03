@@ -66,6 +66,8 @@ public final class ControlsModelTest {
         one.y = 0.75f;
         one.size = 1.4f;
         one.hidden = true;
+        one.imageUri = "content://media/external/images/media/101";
+        one.imageCrop = true;
         input.add(one);
         CustomButtonStore.Entry two = new CustomButtonStore.Entry(9, ControlKeys.CTRL_LEFT, ControlKeys.C);
         input.add(two);
@@ -75,6 +77,8 @@ public final class ControlsModelTest {
         check(restored.id == 7 && restored.key1 == ControlKeys.E && restored.key2 == 0, "round-trip binding/id");
         check(restored.x == 0.25f && restored.y == 0.75f && restored.size == 1.4f && restored.hidden,
                 "round-trip geometry/hidden state");
+        check(restored.imageUri.equals(one.imageUri) && restored.imageCrop,
+                "custom image URI and crop mode must persist");
         check(output.get(1).key2 == ControlKeys.C && !output.get(1).hidden, "round-trip chord");
         check(output.get(0).mouseButton == 0 && output.get(0).label.isEmpty(),
                 "keyboard records must not acquire a mouse binding or label");
@@ -92,8 +96,22 @@ public final class ControlsModelTest {
         }
         List<CustomButtonStore.Entry> old = CustomButtonStore.decode(
                 "[{\"id\":31,\"key1\":31,\"key2\":0,\"x\":0.2,\"y\":0.3}]");
-        check(old.size() == 1 && old.get(0).mouseButton == 0 && old.get(0).label.isEmpty(),
-                "legacy keyboard record compatibility");
+        check(old.size() == 1 && old.get(0).mouseButton == 0 && old.get(0).label.isEmpty()
+                && old.get(0).imageUri.isEmpty() && !old.get(0).imageCrop,
+                "legacy keyboard record compatibility without optional images");
+        List<CustomButtonStore.Entry> unsafeImage = CustomButtonStore.decode(
+                "[{\"id\":35,\"key1\":31,\"key2\":0,\"image\":\"https://example.com/icon.png\"}]");
+        check(unsafeImage.size() == 1 && unsafeImage.get(0).imageUri.isEmpty(),
+                "non-content image URI was accepted");
+        StringBuilder tooLongUri = new StringBuilder("content://");
+        while (tooLongUri.length() <= 2048) tooLongUri.append('x');
+        check(!CustomButtonStore.isSafeImageUri(tooLongUri.toString()), "oversized image URI was accepted");
+        CustomButtonStore.Entry longImage = new CustomButtonStore.Entry(36, ControlKeys.D, 0);
+        longImage.imageUri = tooLongUri.toString();
+        List<CustomButtonStore.Entry> sanitizedImage = CustomButtonStore.decode(
+                CustomButtonStore.encode(java.util.Collections.singletonList(longImage)));
+        check(sanitizedImage.size() == 1 && sanitizedImage.get(0).imageUri.isEmpty(),
+                "oversized image URI was persisted");
         check(CustomButtonStore.decode("[{\"id\":32,\"key1\":0,\"key2\":0,\"mouse\":1}]").size() == 1,
                 "mouse-only JSON record rejected");
         check(CustomButtonStore.decode("[{\"id\":33,\"key1\":31,\"key2\":0,\"mouse\":1}]").isEmpty()

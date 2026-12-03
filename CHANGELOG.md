@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add optional images to custom touch buttons. Choose a document image, persist its content URI, and display it inside the button with fit or crop mode.
+- Remove the in-app mod catalog and the file-overlay, texture-replacement, Lua, and native-plugin runtime and build dependencies. Keep only the separate opt-in engine fixes: the exact generated tick-gate policy, guarded developer-menu patch, and DXVK reported-memory cap.
+
 ## 0.18
 
 - Make 30 FPS the default Android engine-loop cap when no FPS limit is saved or configured, reducing unnecessary work on high-refresh displays and aiming to lower power use. Explicit Off/higher caps, FIFO presentation, and the one-frame DXVK D3D9 latency policy remain. ADPF follows a positive cap as its work-duration target; Off retains the existing 60 FPS target. No physical-device FPS, temperature, or battery gain is claimed.

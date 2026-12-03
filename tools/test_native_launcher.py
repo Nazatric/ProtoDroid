@@ -30,12 +30,12 @@ for forbidden in ("android.webkit", "addJavascriptInterface", "JavascriptInterfa
 for marker in (
     "GameFiles.firstComplete", "GameFiles.anyMissingUv", "PROTODROID_GAME", "PROTODROID_CUSTOM_DRIVER",
     "driverManager.driverForLaunch()", "ProtoActivity.class", "PROTODROID_DIAGNOSTIC_TOUR",
-    "normal Play was not substituted", "ModsActivity.class", "TouchLayoutActivity.class", "DiagnosticsActivity.class",
+    "normal Play was not substituted", "TouchLayoutActivity.class", "DiagnosticsActivity.class",
     "updateManager.onUpdatePressed", "updateManager.confirmUninstall", "updateManager.onReleasesPressed",
 ):
     assert marker in activity, f"native launcher route is missing {marker}"
 for marker in (
-    "ACTION_TOUCH_LAYOUT", "listener.onTouchLayout();", "ACTION_MODS", "listener.onMods();",
+    "ACTION_TOUCH_LAYOUT", "listener.onTouchLayout();",
     "ACTION_DRIVERS", "listener.onDrivers();", "GameSettings.categoryOf", "GameSettings.helpFor",
     "drawUpdateWarning", "onLogoTap", "closeUpdateWarning", "closeSettings",
 ):

@@ -13,8 +13,8 @@
     <a href="#quick-start">QUICK START</a> ·
     <a href="#screens">SCREENS</a> ·
     <a href="#settings-and-drivers">SETTINGS</a> ·
-    <a href="#mods-and-engine-fixes">MODS</a> ·
     <a href="#logs-and-diagnostics">LOGS</a> ·
+    <a href="https://nazatric.github.io/ProtoDroid/">SUPPORT</a> ·
     <a href="CHANGELOG.md">CHANGELOG</a>
   </p>
 </div>
@@ -65,32 +65,25 @@ On Android 11 or above, copy to the app-specific `Android/data` folder from a PC
 | --- | --- |
 | **Graphics** | The original renderer through D3D9 and DXVK, with resolution, texture, anisotropy, AA, shadow, and game-quality settings. Mali and Adreno receive device-specific compatibility handling without a shared visual downgrade. |
 | **Movies and audio** | Full-screen Bink videos, ambient menu movies, RCF-resident files, and XAudio2 through FAudio. **Unlock menu FPS** is on by default. |
-| **Controls** | Touch controls, absolute menu clicks, camera movement, action buttons, power wheels, helicopter descend, a numbered 1–4 pad, a paged PC keyboard, and gamepad support. Button size, opacity, layout, vibration, camera speed, and extra actions are adjustable. The editor supports custom keyboard chords or left/right/middle mouse bindings, editable labels, and polygon snapping. |
+| **Controls** | Touch controls, absolute menu clicks, camera movement, action buttons, power wheels, helicopter descend, a numbered 1–4 pad, a paged PC keyboard, and gamepad support. Button size, opacity, layout, vibration, camera speed, and extra actions are adjustable. The editor supports custom keyboard chords or left/right/middle mouse bindings, editable labels, selectable button images with fit/crop modes, and polygon snapping. |
 | **Performance** | ARM64 hot-path replacements, optimized DXT decoding, a user-adjustable engine FPS cap that defaults to 30, FIFO presentation at interval 1, ADPF hints, Android-controlled CPU scheduling, and persistent DXVK state caching. |
 | **Saves** | Shared profiles and saves that you can back up, replace, or delete with a file manager. Existing saves migrate without being overwritten. |
-| **Mods** | An optional local library for overlays, large keyed texture packs, sandboxed Lua engine scripts, and independently rebuilt ARM64 plugins, with dependencies, author options, and next-Play activation. |
 
 ## Settings and drivers
 
-The original native Android launcher’s **Settings** page keeps graphics, drivers, and engine policies. Its rows show short explanations on touch or keyboard focus; changes save automatically and engine options apply on **Play**. The in-game gear is a smaller live panel: FPS/battery/menu pacing, touch controls, FPS overlay, and **Layout**. Restart-only graphics and engine/mod experiments stay out of that panel.
+The original native Android launcher’s **Settings** page keeps graphics, drivers, and engine policies. Its rows show short explanations on touch or keyboard focus; changes save automatically and restart-only engine fixes apply on **Play**. The in-game gear is a smaller live panel: FPS/battery/menu pacing, touch controls, FPS overlay, and **Layout**.
 
 - **Graphics:** Resolution, Textures, DXT1 color, Anisotropy, FPS limit, Battery saver, Unlock menu FPS, and GPU driver.
 - **Game Video:** Anti-Alias Level, Shadow Detail, and Graphic Quality. **FXAA** filters the completed frame with built-in MSAA disabled to avoid Prototype’s missing-texture AA path; **2x/4x MSAA** retain the original behavior. **Game default** leaves the engine’s own device-dependent choice intact.
-- **Controls:** Button size, Vibration, Hide with gamepad, Stick edge sprint, Camera speed, Invert Y, Extra buttons, and **Touch layout → EDIT**. **ABC** opens a smaller paged PC keyboard: **MAIN**, **MORE**, and **NUMPAD** retain all 104 keys with conventional labels. Edit layouts here without starting the game, or use the in-game gear: drag, resize, hide/show any control, edit button text or restore its default, and see each button’s binding in the editor. Add custom one- or two-key buttons or left/right/middle mouse buttons with rebind and confirmed delete actions. Center and hexagon-edge guides help align polygons; **ADD STICK** restores a hidden stick. Built-in special bindings stay fixed; custom buttons are rebindable. **123** toggles number keys and **DESCEND** sends `V`.
+- **Controls:** Button size, Vibration, Hide with gamepad, Stick edge sprint, Camera speed, Invert Y, Extra buttons, and **Touch layout → EDIT**. **ABC** opens a smaller paged PC keyboard: **MAIN**, **MORE**, and **NUMPAD** retain all 104 keys with conventional labels. Edit layouts here without starting the game, or use the in-game gear: drag, resize, hide/show any control, edit button text or restore its default, and see each button’s binding in the editor. Add custom one- or two-key buttons or left/right/middle mouse buttons with rebind and confirmed delete actions; optionally select a button image and choose fit or crop. Center and hexagon-edge guides help align polygons; **ADD STICK** restores a hidden stick. Built-in special bindings stay fixed; custom buttons are rebindable. **123** toggles number keys and **DESCEND** sends `V`.
 - **Interface:** Screen orientation, Opacity, and Show FPS. Fixed Landscape/Reverse is an optional recovery for devices that choose the wrong direction; Auto remains the default.
-- **Engine fixes:** Optional FOV, shadow-map, tick/QTE, loose-file, developer-menu, VRAM-report, and texture-dump policies. Safe defaults remain unchanged until you opt in.
+- **Engine fixes:** Remove the identified simulation tick wait, apply the guarded developer-menu build-string patch, or cap DXVK’s reported available-memory value. Each is opt-in and restart-only; unknown engine builds are left unchanged by the developer-menu patch.
 
 **Low, Medium, and High presets** update resolution, textures, anisotropy, DXT1 color, shadows, and graphic quality without changing **Anti-Alias Level**. Old preset-owned Medium/High MSAA or FXAA values return to **Game default** once; Low’s existing Off value and all Custom/explicit AA choices are preserved. High keeps full 32-bit decoded DXT1 color, while Low/Medium retain the lower-bandwidth 16-bit path. FPS and control preferences stay as they are. Choose **Custom** after changing a preset-owned graphics row; AA remains independent. Use **Settings → Controls → Touch layout** or the in-game **LAYOUT** editor to arrange controls or reset the layout.
 
-### Mods and engine fixes
+### Engine fixes
 
-Open **Mods** beside **Drivers** to import a local ZIP, a loose file, a Lua package, or an ARM64 `.so`. The library shows installed/active counts, cover art, descriptions, content types, dependency/compatibility errors, and load state. Imports start **disabled**; review the details, then enable them for the next **Play**. Mods with author-defined options have **Configure** for toggles, stepped sliders, choices, and text, with reset/discard handling. Enable/disable, two-step removal, and executable-code confirmation never patch original game files or shared saves. Engine fixes remain in Settings, not Mods.
-
-Packages live under `/storage/emulated/0/Prototype/mods/` when shared access is available, or ProtoDroid’s app-specific `mods/` folder otherwise. A ZIP can use the documented manifest or a legacy layout, including one top-level wrapper folder. API-2 packages add dependency-ordered Lua scripting and native ABI-v3 symbols/events; existing ABI-v1/v2 plugins retain their contracts. Lua states have restricted libraries and memory/instruction limits, but engine calls and memory writes still require trusted code. **Windows x86 ASI/DLL plugins do not load on Android**; native plugins must be independently translated and rebuilt for AArch64.
-
-Texture packs map ProtoDroid’s versioned texture hashes in `textures.ini` to same-size, same-format DDS replacements. Large projects use bounded imports and lazy per-mip reads rather than retaining every payload in memory. Enable **Dump original textures** to create original-format DDS files and a starter mapping. This supports compatible static 2D replacements, including character textures when they use the supported path—not arbitrary high-resolution resizing or new engine effects. See the [authoring guide](modding/README.md) and [platform contract](re/native-mod-platform.md).
-
-The **Engine fixes** tab exposes fractional FOV offsets through INI, 512–8192 shadow-map limits, the evidenced tick/QTE policies, loose files, the guarded developer-menu option, DXVK VRAM reporting, and texture dumping. Higher limits can cost memory and performance; support and appearance remain device-dependent. These options are independent of imported mods.
+ProtoDroid no longer includes a mod manager or loads third-party file overlays, scripts, or native plugins. The remaining engine fixes are deliberately narrow: the tick-limit option suppresses only the identified generated simulation wait; the developer-menu option changes `RAD_FINAL` to `RAD_RELEASE` only when the supported Steam image size, RVA, string, and padding all match; and reported VRAM only sets DXVK’s available-memory report cap, not physical memory. All default Off; unsupported engine images remain unchanged.
 
 ### Vulkan drivers
 
@@ -220,6 +213,10 @@ The launcher checks the latest published GitHub release and compares its integer
 
 Automatic checks use a 15-minute backoff and do not block Play. Update errors offer Retry and **ALL VERSIONS**. Older APKs use the signing rules above; back up important data before reinstalling a different certificate.
 
+## Support the project
+
+ProtoDroid is a free, community-built fan project. If you would like to help with ongoing compatibility work and device testing, support is optional through [GitHub Sponsors](https://github.com/sponsors/Nazatric) or [UPI](https://nazatric.github.io/ProtoDroid/). Contributions do not unlock in-app features. The APK does not include game files; use your own legally obtained copy.
+
 ## Under the hood
 
 - **Static ARM64 recompilation:** `prototypeenginef.dll` is translated from 32-bit x86 into C and compiled for Android. The runtime supplies guest memory, x86-like memory ordering, threads, fibers, and the Microsoft CRT behavior the engine expects.
@@ -227,7 +224,7 @@ Automatic checks use a 15-minute backoff and do not block Play. Update errors of
 - **D3D9 on Vulkan:** a generated bridge forwards drawing to DXVK 2.5.3. Android patches cover Mali and Adreno behavior, descriptor compatibility, pipeline compilation, presentation, and persistent caching.
 - **Bink through FFmpeg:** a minimal FFmpeg build decodes loose and RCF-resident movies. Decoded YUV planes are copied directly into the textures supplied by the game.
 - **XAudio2 through FAudio:** FAudio handles voice processing and mixing, with SDL audio output and Android-friendly pacing.
-- **SDL2 and Android UI:** SDL owns the game window and platform events. The original native Android launcher connects to the existing settings, driver, update, mod, diagnostics, touch-control, and layout services without a WebView or Compose runtime.
+- **SDL2 and Android UI:** SDL owns the game window and platform events. The original native Android launcher connects to settings, drivers, updates, diagnostics, touch controls, and layout editing without a WebView or Compose runtime.
 
 ## Developer guide
 
@@ -254,6 +251,7 @@ python3 -I tools/recomp/data_entries.py
 python3 -I tools/recomp/recomp.py \
   --functions all --base 0x7c000000 --split 400 \
   --out build/recomp/native
+python3 tools/patch_engine_fixes.py build/recomp/native
 
 # Build the primary ARMv8.2 native library.
 tools/cool_make.sh -C src/native PLATFORM=android ABI=arm64-v8a

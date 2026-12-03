@@ -1,6 +1,7 @@
 package com.protodroid;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.system.ErrnoException;
@@ -21,6 +22,8 @@ import org.libsdl.app.SDLSurface;
 
 /** SDL's activity running the native port (libmain.so: the recompiled engine and its platform layer). */
 public class ProtoActivity extends SDLActivity {
+    private TouchControls touchControls;
+
     @Override
     protected String[] getLibraries() {
         return new String[] {"SDL2", "FAudio", "dxvk_d3d9", modernCpu() ? "main" : "main_v80"};
@@ -93,7 +96,6 @@ public class ProtoActivity extends SDLActivity {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
         }
         prepareVulkanDriver();
-        ModManager.prepareForLaunch(this);
         // The native side loads the bundled Vulkan driver (Turnip, on Adreno) from the extracted libraries.
         try {
             Os.setenv("PROTODROID_NATIVE_LIB_DIR", getApplicationInfo().nativeLibraryDir, true);
@@ -103,7 +105,14 @@ public class ProtoActivity extends SDLActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);  // no dimming while playing
         // On-screen controls above SDL's surface; they feed SDL keyboard and mouse input.
-        addContentView(new TouchControls(this), new ViewGroup.LayoutParams(
+        touchControls = new TouchControls(this);
+        addContentView(touchControls, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (touchControls != null) touchControls.onActivityResult(requestCode, resultCode, data);
     }
 }

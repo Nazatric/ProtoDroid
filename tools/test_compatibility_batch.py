@@ -79,22 +79,22 @@ assert "static final int FPS_LIMIT_DEFAULT = 30;" in settings
 assert "GameSettings.effectiveFpsLimit(requested, batterySaver)" in touch
 assert "d3d9.maxFrameLatency = 1" in (ROOT / "src/native/dxvk_config.h").read_text(encoding="utf-8")
 
-# Static-texture scratch is released only after every consumer. Ordinary/dynamic shadows keep their reuse policy.
+# DXT decoding and scratch lifetime remain independent of optional asset overlays or texture replacement.
 adapted_unlock = d3d9.split("bool AdaptedUnlock(void* tex", 1)[1].split("void ForgetResource", 1)[0]
-assert adapted_unlock.index("ModTexturesReplace") < adapted_unlock.index("DecodeDxt")
 assert adapted_unlock.index("DecodeDxt") < adapted_unlock.index("HeapFree(l.guest)")
 assert adapted_unlock.index("HeapFree(l.guest)") < adapted_unlock.index("g_adapted_locks.erase(it)")
 shadow_unlock = d3d9.split("void ShadowUnlock(void* object", 1)[1].split("void ForgetShadows", 1)[0]
-assert shadow_unlock.index("ModTexturesReplace") < shadow_unlock.index("D3D9ShadowCopyBack")
+assert "ModTextures" not in shadow_unlock
 assert shadow_unlock.index("D3D9ShadowCopyBack") < shadow_unlock.index("if (release_scratch)")
 assert shadow_unlock.index("if (release_scratch)") < shadow_unlock.index("HeapFree(s.guest)")
 texture_unlock = d3d9.split("M(IDirect3DTexture9, UnlockRect)", 1)[1].split(
     "M(IDirect3DCubeTexture9, LockRect)", 1
 )[0]
-assert "ShadowUnlock(t, level, &guest_desc, a != nullptr)" in texture_unlock
-assert "ShadowUnlock(t, level, nullptr, a != nullptr)" in texture_unlock
+assert "ShadowUnlock(t, level, a != nullptr)" in texture_unlock
+assert "ModTextures" not in texture_unlock
 cube_unlock = d3d9.split("M(IDirect3DCubeTexture9, UnlockRect)", 1)[1].split(
     "// D3DLOCKED_BOX", 1
 )[0]
-assert "ShadowUnlock(t, face * 64 + level, nullptr, a != nullptr)" in cube_unlock
+assert "ShadowUnlock(t, face * 64 + level, a != nullptr)" in cube_unlock
+assert "ModTextures" not in d3d9
 print("Touch keyboard, AA/quality, orientation-default, archive, and texture-scratch lifetime checks passed")

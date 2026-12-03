@@ -3,16 +3,20 @@ package com.protodroid;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.hardware.input.InputManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.FileObserver;
 import android.view.HapticFeedbackConstants;
@@ -23,14 +27,18 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * On-screen controls drawn over the game in the style of Prototype's interface (red neon on black, hexagons,
@@ -54,6 +62,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     static native void nativeSetMenuFpsUnlocked(boolean unlocked);
 
     private static final int MOUSE_LEFT = 1, MOUSE_RIGHT = 2, MOUSE_MIDDLE = 4;
+    private static final int REQUEST_CUSTOM_CONTROL_IMAGE = 0x4d31;
     private static final int ACTION_TOGGLE_NUMBERS = -1, ACTION_SHOW_KEYBOARD = -2;
     private static final String UI_SHOT_TRIGGER = "ui_shot_now";
     private static final int RED = 0xffe0261e, RED_DIM = 0xff7a1410, INK = 0xff0b0b0b;
@@ -73,6 +82,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         int builtInIndex = -1;
         boolean custom, hidden;
         int mouseButton;
+        String imageUri = "";
+        boolean imageCrop;
         final boolean fromRight, fromBottom;
         final float dx, dy, sizeDp;
         final boolean gameOnly;
@@ -121,6 +132,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             this.custom = true;
             this.hidden = entry.hidden;
             this.mouseButton = entry.mouseButton;
+            this.imageUri = entry.imageUri;
+            this.imageCrop = entry.imageCrop;
             this.fromRight = true;
             this.dx = 130;
             this.fromBottom = true;
@@ -142,6 +155,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             entry.size = size;
             entry.hidden = hidden;
             entry.label = labelEdited ? label : "";
+            entry.imageUri = imageUri;
+            entry.imageCrop = imageCrop;
             return entry;
         }
 
@@ -211,7 +226,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private final RectF editorBar = new RectF(), selectionBar = new RectF();
     private final RectF doneRect = new RectF(), resetRect = new RectF(), addRect = new RectF(), stickRect = new RectF();
     private final RectF smallerRect = new RectF(), biggerRect = new RectF();
-    private final RectF textRect = new RectF(), bindRect = new RectF(), hideRect = new RectF(), removeRect = new RectF();
+    private final RectF textRect = new RectF(), bindRect = new RectF(), imageRect = new RectF();
+    private final RectF hideRect = new RectF(), removeRect = new RectF();
     private Button selected;          // the button (or stick) the size buttons act on
     private boolean selectedStick, removeArmed;
     // MENU/GAME and the settings gear are controls too: the editor moves and resizes them like a button, and their
@@ -221,6 +237,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private float gearCustomX = -1, gearCustomY = -1, gearSize = 1;
     private Button bindingTarget;
     private boolean bindingNew;
+    private long pendingImageButtonId = -1;
     private float stickSize = 1;
     private Button dragButton;
     private boolean dragStick;
@@ -318,7 +335,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     // Glowing shapes are rendered once into bitmaps (blur needs the software pipeline) and then only blitted.
     private final Map<String, Bitmap> cache = new HashMap<>();
+    private final Map<String, Bitmap> customImageCache = new HashMap<>();
+    private final Set<String> failedCustomImages = new HashSet<>();
+    private final Set<String> loadingCustomImages = new HashSet<>();
     private final Paint blit = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint controlImagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Rect imageSource = new Rect();
+    private final RectF imageDestination = new RectF();
     // Last text drawn by drawPerf and the values behind it; rebuilt only when one of the numbers changes.
     private String perfText;
     private int perfFps = Integer.MIN_VALUE, perfAverage = Integer.MIN_VALUE;
@@ -346,6 +369,85 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private void blitCentered(Canvas c, Bitmap b, float cx, float cy) {
         blit.setAlpha(Math.round(255 * opacity));
         c.drawBitmap(b, cx - b.getWidth() / 2f, cy - b.getHeight() / 2f, blit);
+    }
+
+    private Bitmap decodeControlImage(String value) throws Exception {
+        Uri uri = Uri.parse(value);
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream input = getContext().getContentResolver().openInputStream(uri)) {
+            if (input == null) return null;
+            BitmapFactory.decodeStream(input, null, bounds);
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = 1;
+        int longest = Math.max(bounds.outWidth, bounds.outHeight);
+        while (((long) longest + sample - 1) / sample > 512) sample *= 2;
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        options.inScaled = false;
+        try (InputStream input = getContext().getContentResolver().openInputStream(uri)) {
+            return input == null ? null : BitmapFactory.decodeStream(input, null, options);
+        }
+    }
+
+    private Bitmap customButtonImage(String value) {
+        if (value == null || value.isEmpty()) return null;
+        Bitmap ready = customImageCache.get(value);
+        if (ready != null || failedCustomImages.contains(value)) return ready;
+        if (loadingCustomImages.add(value)) {
+            new Thread(() -> {
+                Bitmap decoded = null;
+                try {
+                    decoded = decodeControlImage(value);
+                } catch (Exception | OutOfMemoryError ignored) {
+                    // A revoked document grant or malformed image should leave the normal control usable.
+                }
+                final Bitmap result = decoded;
+                post(() -> {
+                    loadingCustomImages.remove(value);
+                    if (result != null) customImageCache.put(value, result);
+                    else failedCustomImages.add(value);
+                    cache.clear();
+                    invalidate();
+                });
+            }, "custom-control-image").start();
+        }
+        return null;
+    }
+
+    private void drawCustomImage(Canvas c, Button button, float cx, float cy) {
+        Bitmap bitmap = customButtonImage(button.imageUri);
+        if (bitmap == null) return;
+        float radius = button.r * 0.76f;
+        float side = radius * 2f;
+        int save = c.save();
+        hexagon(cx, cy, radius);
+        c.clipPath(path);
+        if (button.imageCrop) {
+            float imageAspect = bitmap.getWidth() / (float) bitmap.getHeight();
+            if (imageAspect > 1f) {
+                int width = Math.min(bitmap.getWidth(), bitmap.getHeight());
+                int left = (bitmap.getWidth() - width) / 2;
+                imageSource.set(left, 0, left + width, bitmap.getHeight());
+            } else {
+                int height = Math.min(bitmap.getHeight(), bitmap.getWidth());
+                int top = (bitmap.getHeight() - height) / 2;
+                imageSource.set(0, top, bitmap.getWidth(), top + height);
+            }
+            imageDestination.set(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f);
+        } else {
+            imageSource.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            float fit = Math.min(side / bitmap.getWidth(), side / bitmap.getHeight());
+            float width = bitmap.getWidth() * fit, height = bitmap.getHeight() * fit;
+            imageDestination.set(cx - width / 2f, cy - height / 2f, cx + width / 2f, cy + height / 2f);
+        }
+        c.drawBitmap(bitmap, imageSource, imageDestination, controlImagePaint);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(0x44000000);
+        c.drawPath(path, fill);
+        c.restoreToCount(save);
     }
 
     private void applyUiSettings() {
@@ -815,6 +917,87 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 .show();
     }
 
+    private void editButtonImage(Button target) {
+        if (target == null || !target.custom) return;
+        final String choose = target.imageUri.isEmpty() ? "Choose image" : "Choose or replace image";
+        final String fitOrCrop = target.imageCrop ? "Fit image to button" : "Crop image to button";
+        final String remove = target.imageUri.isEmpty() ? "No image selected" : "Remove image";
+        new AlertDialog.Builder(getContext())
+                .setTitle("BUTTON IMAGE")
+                .setItems(new String[] {choose, fitOrCrop, remove}, (dialog, which) -> {
+                    if (which == 0) {
+                        pickButtonImage(target);
+                    } else if (which == 1) {
+                        target.imageCrop = !target.imageCrop;
+                        cache.clear();
+                        saveLayout();
+                        invalidate();
+                    } else if (which == 2 && !target.imageUri.isEmpty()) {
+                        target.imageUri = "";
+                        target.imageCrop = false;
+                        cache.clear();
+                        customImageCache.clear();
+                        failedCustomImages.clear();
+                        saveLayout();
+                        invalidate();
+                    }
+                })
+                .setNegativeButton("CANCEL", null)
+                .show();
+    }
+
+    private void pickButtonImage(Button target) {
+        if (!(getContext() instanceof Activity)) {
+            Toast.makeText(getContext(), "Image selection is unavailable here.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        pendingImageButtonId = target.customId;
+        try {
+            ((Activity) getContext()).startActivityForResult(intent, REQUEST_CUSTOM_CONTROL_IMAGE);
+        } catch (RuntimeException error) {
+            pendingImageButtonId = -1;
+            Toast.makeText(getContext(), "No image picker is available.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Activity hosts forward picker results here; false means the request belonged to another feature. */
+    boolean onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_CUSTOM_CONTROL_IMAGE) return false;
+        long buttonId = pendingImageButtonId;
+        pendingImageButtonId = -1;
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return true;
+        Uri uri = data.getData();
+        String imageUri = uri.toString();
+        if (uri.getScheme() == null || !"content".equalsIgnoreCase(uri.getScheme())
+                || !CustomButtonStore.isSafeImageUri(imageUri)) {
+            Toast.makeText(getContext(), "Choose a supported image from a content provider.", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        int grantFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 && grantFlags != 0) {
+            try {
+                getContext().getContentResolver().takePersistableUriPermission(uri, grantFlags);
+            } catch (SecurityException | UnsupportedOperationException ignored) {
+                // Providers may grant a temporary read permission only; the URI is still usable for this session.
+            }
+        }
+        for (Button button : customButtons) {
+            if (button.customId != buttonId) continue;
+            button.imageUri = imageUri;
+            customImageCache.clear();
+            failedCustomImages.clear();
+            cache.clear();
+            saveLayout();
+            invalidate();
+            return true;
+        }
+        return true;
+    }
+
     private void finishBinding(int first, int second, int mouseButton) {
         if (!CustomButtonStore.validBinding(first, second, mouseButton)) return;
         if (bindingNew) {
@@ -973,6 +1156,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 }
                 if (selected != null && selected.custom && bindRect.contains(x, y)) {
                     startBinding(selected);
+                    buzz();
+                    break;
+                }
+                if (selected != null && selected.custom && imageRect.contains(x, y)) {
+                    editButtonImage(selected);
                     buzz();
                     break;
                 }
@@ -1323,7 +1511,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         // every frame.
         if (b.bindingCache == null) b.bindingCache = b.bindingText();
         Bitmap bmp = cached(b.label + ":" + b.bindingCache + (editing ? ":E" : ":N")
-                        + (down ? ":1:" : ":0:") + (b.hidden ? ":H:" : ":V:") + b.r,
+                        + (down ? ":1:" : ":0:") + (b.hidden ? ":H:" : ":V:") + b.r
+                        + (b.custom ? ":IMG:" + b.imageUri + ":" + b.imageCrop : ""),
                 b.r + 12 * density, (cc, x, y) -> paintButton(cc, b, x, y, down));
         float savedOpacity = opacity;
         if (editing && b != selected) opacity *= 0.52f;
@@ -1336,6 +1525,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         fill.setStyle(Paint.Style.FILL);
         fill.setColor(alpha(down ? 0xd0b0180f : 0xa00b0b0b, 1f));
         c.drawPath(path, fill);
+        if (b.custom && !b.imageUri.isEmpty()) drawCustomImage(c, b, bx, by);
+        hexagon(bx, by, b.r);
         glow.setStrokeWidth(4 * density);
         glow.setColor(alpha(RED, down ? 1f : 0.55f));
         c.drawPath(path, glow);
@@ -1629,9 +1820,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
             boolean custom = selected != null && selected.custom;
             boolean hasText = selected != null;
-            int count = chrome != 0 ? 2 : custom ? 6 : hasText ? 4 : 3;
+            int count = chrome != 0 ? 2 : custom ? 7 : hasText ? 4 : 3;
             float rowWidth = Math.min(selectionBar.width() - 20 * density,
-                    (chrome != 0 ? 200 : custom ? 590 : hasText ? 390 : 310) * density);
+                    (chrome != 0 ? 200 : custom ? 620 : hasText ? 390 : 310) * density);
             float itemWidth = (rowWidth - gap * (count - 1)) / count;
             float x = selectionBar.centerX() - rowWidth / 2f;
             float y = selectionBar.top + 34 * density;
@@ -1652,8 +1843,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                         x + (itemWidth + gap) * next + itemWidth, bottom);
                 drawPill(c, bindRect, "BIND", false);
                 next++;
+                imageRect.set(x + (itemWidth + gap) * next, y,
+                        x + (itemWidth + gap) * next + itemWidth, bottom);
+                drawPill(c, imageRect, "IMAGE", !selected.imageUri.isEmpty());
+                next++;
             } else {
                 bindRect.setEmpty();
+                imageRect.setEmpty();
             }
             drawPill(c, smallerRect, "\u2212", false);
             drawPill(c, biggerRect, "+", false);
@@ -1678,6 +1874,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             biggerRect.setEmpty();
             textRect.setEmpty();
             bindRect.setEmpty();
+            imageRect.setEmpty();
             hideRect.setEmpty();
             removeRect.setEmpty();
         }

@@ -20,6 +20,8 @@ final class CustomButtonStore {
         float x = -1, y = -1, size = 1;
         boolean hidden;
         String label = "";
+        String imageUri = "";
+        boolean imageCrop;
 
         Entry(long id, int key1, int key2) {
             this.id = id;
@@ -35,6 +37,8 @@ final class CustomButtonStore {
             result.size = size;
             result.hidden = hidden;
             result.label = label;
+            result.imageUri = imageUri;
+            result.imageCrop = imageCrop;
             return result;
         }
     }
@@ -87,6 +91,8 @@ final class CustomButtonStore {
                 entry.size = size(object);
                 entry.hidden = object.optBoolean("hidden", false);
                 entry.label = ControlKeys.cleanLabel(object.optString("label", ""));
+                entry.imageUri = safeImageUri(object.optString("image", ""));
+                entry.imageCrop = object.optBoolean("imageCrop", false);
                 result.add(entry);
             }
         } catch (Exception ignored) {
@@ -118,12 +124,23 @@ final class CustomButtonStore {
                 object.put("size", saneSize(entry.size));
                 object.put("hidden", entry.hidden);
                 object.put("label", ControlKeys.cleanLabel(entry.label));
+                object.put("image", safeImageUri(entry.imageUri));
+                object.put("imageCrop", entry.imageCrop);
                 array.put(object);
             } catch (JSONException ignored) {
                 // Values are validated above; skip rather than corrupt the remaining records.
             }
         }
         return array.toString();
+    }
+
+    static boolean isSafeImageUri(String value) {
+        return value != null && value.length() <= 2048
+                && value.regionMatches(true, 0, "content://", 0, 10);
+    }
+
+    private static String safeImageUri(String value) {
+        return isSafeImageUri(value) ? value : "";
     }
 
     private static float saneCoordinate(float value) {

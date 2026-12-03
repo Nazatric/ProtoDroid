@@ -100,6 +100,33 @@ assert "customButtons.remove(selected);" in touch and "rebuildAllButtons();" in 
 assert 'prefs.getString(CustomButtonStore.PREFERENCE, "[]")' in touch
 assert 'PREFERENCE = "custom_buttons_v1"' in store and "MAX_BUTTONS = 24" in store
 assert "validBinding" in store and "ids.add(id)" in store and "saneCoordinate" in store
+assert "String imageUri = \"\";" in store and "boolean imageCrop;" in store
+assert 'object.optString("image", "")' in store and 'object.put("imageCrop", entry.imageCrop)' in store
+assert 'value.length() <= 2048' in store and '"content://"' in store
+assert "CustomButtonStore.isSafeImageUri(imageUri)" in touch
+assert "REQUEST_CUSTOM_CONTROL_IMAGE" in touch
+assert "Intent.ACTION_OPEN_DOCUMENT" in touch and "Intent.CATEGORY_OPENABLE" in touch and 'setType("image/*")' in touch
+assert "FLAG_GRANT_PERSISTABLE_URI_PERMISSION" in touch and "takePersistableUriPermission" in touch
+assert '"content".equalsIgnoreCase(uri.getScheme())' in touch
+assert "BitmapFactory.Options bounds" in touch and "bounds.inJustDecodeBounds = true;" in touch
+assert "int longest = Math.max(bounds.outWidth, bounds.outHeight);" in touch
+assert "((long) longest + sample - 1) / sample > 512" in touch
+assert 'new Thread(() -> {' in touch and '"custom-control-image"' in touch
+assert 'drawPill(c, imageRect, "IMAGE"' in touch and "imageRect.contains(x, y)" in touch
+assert "private void drawCustomImage" in touch and "c.clipPath(path);" in touch
+assert "if (button.imageCrop)" in touch and "float fit = Math.min(side / bitmap.getWidth()" in touch
+assert 'button.imageUri = imageUri;' in touch and "saveLayout();" in touch
+assert 'pendingImageButtonId = target.customId;' in touch and 'button.customId != buttonId' in touch
+assert 'target.imageCrop = !target.imageCrop;' in touch and 'saveLayout();' in touch
+assert 'target.imageUri = "";' in touch and 'target.imageCrop = false;' in touch
+assert 'customImageCache.clear();' in touch and 'failedCustomImages.clear();' in touch
+assert "touchControls.onActivityResult(requestCode, resultCode, data);" in (
+    JAVA / "ProtoActivity.java").read_text(encoding="utf-8")
+assert "controls.onActivityResult(requestCode, resultCode, data);" in (
+    JAVA / "TouchLayoutActivity.java").read_text(encoding="utf-8")
+assert "content://media/external/images/media/101" in model_test and "imageCrop" in model_test
+assert "https://example.com/icon.png" in model_test and "non-content image URI was accepted" in model_test
+assert "oversized image URI was accepted" in model_test and "oversized image URI was persisted" in model_test
 assert 'prefs.getFloat("pos" + i + "x", -1)' in touch and 'prefs.getFloat("size" + i, 1)' in touch
 assert 'prefs.getBoolean("hide" + i, false)' in touch and 'putBoolean("hide" + i, b.hidden)' in touch
 assert 'prefs.getBoolean("stick_hidden", false)' in touch and 'putBoolean("stick_hidden", stickHidden)' in touch
