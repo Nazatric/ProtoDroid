@@ -1,6 +1,6 @@
-# ProtoDroid native, recompilation, GPU, and modding research
+# ProtoDroid native, recompilation, and GPU research (historical)
 
-Status: research and 0.15 implementation record, 2026-11-03. Original game files remain read-only. The original pre-WebView/pre-Compose native launcher is restored; both rejected replacement presentations are removed. Follow-up BC1, mixer, input, and cold-RCF optimizations have host A/B measurements, with ARM64 CI and controlled physical-device comparisons tracked separately. Version 0.15 remains unmerged, untagged, and unreleased.
+Status: archived research and 0.15 implementation record, 2026-11-03. Original game files remain read-only. The original pre-WebView/pre-Compose native launcher is restored; both rejected replacement presentations are removed. Follow-up BC1, mixer, input, and cold-RCF optimizations have host A/B measurements, with ARM64 CI and controlled physical-device comparisons tracked separately. Version 0.15 remains unmerged, untagged, and unreleased. The mod platform described in this historical record has since been removed; current built-in engine fixes are summarized in [engine-fixes.md](engine-fixes.md).
 
 ## 1. Evidence rules and current baseline
 
@@ -10,12 +10,12 @@ This document uses three labels:
 - **Implication:** a reasoned ProtoDroid design or investigation recommendation, not an observed performance result.
 - **Device-unknown:** requires a physical device, representative workload, driver trace, or visual comparison. CI and host tests cannot settle it.
 
-Current checkout facts are documented in [README.md](../README.md), [re/native-mod-platform.md](native-mod-platform.md), and [re/protodroid-015-compatibility-stability-plan.md](protodroid-015-compatibility-stability-plan.md):
+Current checkout facts are documented in [README.md](../README.md), [engine-fixes.md](engine-fixes.md), and [protodroid-015-compatibility-stability-plan.md](protodroid-015-compatibility-stability-plan.md):
 
 - ProtoDroid statically translates the supplied 32-bit x86 engine to generated C/C++ and compiles it for AArch64. It does not use Wine or a full x86 emulator.
 - The runtime supplies guest memory, x86-like ordering, threads, fibers, Win32/CRT behavior, and imports. D3D9 is bridged to the project's pinned DXVK 2.5.3/Vulkan path.
-- Bink, XAudio2, input, saves, presentation, driver selection, and mods already have native implementations and regression coverage.
-- Mods include data overlays, keyed same-format DDS replacements, restricted Lua, and independently built ARM64 plugins. Windows x86 ASI/DLL plugins are not loaded.
+- Bink, XAudio2, input, saves, presentation, and driver selection have native implementations and regression coverage. The former mod manager and native/data integration are no longer shipped.
+- Optional built-in engine fixes are limited to the exact generated tick wait, a build-signature-guarded developer-menu change, and a DXVK reported-memory cap; see [engine-fixes.md](engine-fixes.md).
 - Physical-device FPS, input latency, RSS, thermal, visual, and broad Mali/Adreno/PowerVR compatibility remain unproven. Existing logs establish particular events, not universal bottlenecks.
 
 The correct optimization unit is therefore **generated code + runtime + imports + graphics translation + Android scheduling**, not the recompiler in isolation.

@@ -29,6 +29,8 @@ final class GameSettings {
     static final int CATEGORY_INTERFACE = 3;
     static final int CATEGORY_FIXES = 4;
     static final int CATEGORY_COUNT = 5;
+    static final int FPS_LIMIT_DEFAULT = 30;
+    static final int FPS_LIMIT_BATTERY_SAVER = 30;
 
     private static final String PRESET_KEY = "graphics_preset";
     private static final String AA_PRESET_CLEANUP_KEY = "aa_preset_independence_cleanup_v1";
@@ -69,14 +71,23 @@ final class GameSettings {
 
         int defaultIndex() {
             // Defaults live beside their setting, so adding an option cannot misalign a parallel defaults array.
+            if (key.equals("fps_limit")) {
+                for (int i = 0; i < values.length; i++) if (values[i] == FPS_LIMIT_DEFAULT) return i;
+                throw new IllegalStateException("FPS choices must include the 30 FPS default");
+            }
             if (key.equals("render_height") || key.equals("texture_skip_mips") || key.equals("decode_16bit")
-                    || key.equals("unlock_menu_fps") || key.equals("ui_scale") || key.equals("ui_vibrate")
-                    || key.equals("fix_button_tap_tick_rate")) {
+                    || key.equals("unlock_menu_fps") || key.equals("ui_scale")
+                    || key.equals("ui_vibrate")) {
                 return 1;
             }
-            if (key.equals("ui_cam") || key.equals("ui_opacity") || key.equals("fov_offset")) return 2;
+            if (key.equals("ui_cam") || key.equals("ui_opacity")) return 2;
             return 0;
         }
+    }
+
+    static int effectiveFpsLimit(int requested, boolean batterySaver) {
+        return batterySaver && (requested == 0 || requested > FPS_LIMIT_BATTERY_SAVER)
+                ? FPS_LIMIT_BATTERY_SAVER : requested;
     }
 
     static boolean isLiveEngineSetting(Setting setting) {
@@ -92,11 +103,11 @@ final class GameSettings {
     /** Short, on-demand explanations; the settings page shows these only for the active row. */
     static String helpFor(Setting setting) {
         switch (setting.key) {
-            case "render_height": return "Internal render height. Applies the next time you play.";
+            case "render_height": return "Vertical render height; width follows the fullscreen aspect ratio to avoid stretching. Lower choices may improve performance.";
             case "texture_skip_mips": return "Full keeps every texture level. Lower choices save memory on the next Play.";
             case "decode_16bit": return "Decoded DXT1 color on GPUs without BC. 32-bit preserves more color; 16-bit saves memory and bandwidth. Applies on the next Play.";
             case "max_anisotropy": return "Texture sharpness at glancing angles. Applies on the next Play.";
-            case "fps_limit": return "Caps the engine loop. Your display and FIFO still pace presented frames.";
+            case "fps_limit": return "Defaults to 30 FPS. Off explicitly leaves the engine loop uncapped; Android FIFO still paces presentation. Choose another cap to override.";
             case "battery_saver": return "Limits the engine to 30 FPS when the selected cap is higher or unlimited.";
             case "unlock_menu_fps": return "Keeps silent menu movies responsive. Audio-backed movies retain their normal pacing.";
             case "vulkan_driver": return "Auto is recommended. Change drivers from the Drivers screen when recovery is needed.";
@@ -114,24 +125,17 @@ final class GameSettings {
             case "display_orientation": return "Auto follows either landscape direction. Fixed directions can recover a device that chooses the wrong one; applies on the next Play.";
             case "ui_opacity": return "Changes touch-control visibility without changing game brightness.";
             case "ui_fps": return "Shows FPS, frame times, and app memory over the game.";
-            case "fov_offset": return "Offsets the camera field of view. Original uses the game's value.";
-            case "shadow_map_resolution": return "Optional shadow-map size override. Larger maps can cost performance and memory.";
-            case "remove_tick_rate_limit": return "Removes the identified simulation wait for high-refresh play. Leave Off for ordinary behavior.";
-            case "fix_button_tap_tick_rate": return "Adjusts button-tap timing only when Remove tick limit is enabled.";
-            case "prefer_loose_files": return "Prefers eligible unpacked game data while keeping saves and write paths unchanged.";
-            case "unlock_dev_menu": return "Experimental developer-menu patch. Ambiguous engine data is refused and logged.";
+            case "remove_tick_rate_limit": return "Removes only the identified simulation wait. Leave Off for the game's ordinary timing.";
+            case "unlock_dev_menu": return "Guarded patch for the supported Steam engine build; other builds remain unchanged. Applies on the next Play.";
             case "vram_report_mb": return "Changes the memory amount reported to the game; it does not add physical memory.";
-            case "dump_textures": return "Writes original DDS textures and replacement keys for mod authors. Uses extra storage.";
             default: return "Changes save automatically. Engine options apply on the next Play.";
         }
     }
 
     static int categoryOf(Setting setting) {
         if (setting.key.equals("touch_layout")) return CATEGORY_CONTROLS;
-        if (setting.key.equals("fov_offset") || setting.key.equals("shadow_map_resolution")
-                || setting.key.equals("remove_tick_rate_limit") || setting.key.equals("fix_button_tap_tick_rate")
-                || setting.key.equals("prefer_loose_files") || setting.key.equals("unlock_dev_menu")
-                || setting.key.equals("vram_report_mb") || setting.key.equals("dump_textures")) {
+        if (setting.key.equals("remove_tick_rate_limit") || setting.key.equals("unlock_dev_menu")
+                || setting.key.equals("vram_report_mb")) {
             return CATEGORY_FIXES;
         }
         if (setting.key.startsWith("game_")) return CATEGORY_GAME_VIDEO;
@@ -153,7 +157,7 @@ final class GameSettings {
                     new int[] {1, 2, 4, 8}, true),
             new Setting("FPS limit", "fps_limit",
                     new String[] {"Off", "30", "45", "60", "90", "120", "144", "240", "500", "1000"},
-                    new int[] {0, 30, 45, 60, 90, 120, 144, 240, 500, 1000}, true),
+                    new int[] {0, FPS_LIMIT_DEFAULT, 45, 60, 90, 120, 144, 240, 500, 1000}, true),
             new Setting("Battery saver", "battery_saver", new String[] {"Off", "On"}, new int[] {0, 1}, true),
             new Setting("Unlock menu FPS", "unlock_menu_fps", new String[] {"Off", "On"}, new int[] {0, 1}, true),
             new Setting("GPU driver", "vulkan_driver", new String[] {"Auto", "System", "Turnip", "Custom"},
@@ -184,27 +188,14 @@ final class GameSettings {
             new Setting("Opacity", "ui_opacity", new String[] {"40%", "60%", "80%", "100%"},
                     new int[] {40, 60, 80, 100}, false),
             new Setting("Show FPS", "ui_fps", new String[] {"Off", "On"}, new int[] {0, 1}, false),
-            // Independent Android equivalents of Prototype Fix options. Every addition is opt-in apart from the
-            // existing QTE timing policy, which has no effect unless tick-limit removal is explicitly enabled.
-            new Setting("Field of view", "fov_offset",
-                    new String[] {"-20°", "-10°", "Original", "+10°", "+20°"},
-                    new int[] {-20, -10, 0, 10, 20}, true),
-            new Setting("Shadow map", "shadow_map_resolution",
-                    new String[] {"Game default", "512", "1024", "2048", "4096", "8192"},
-                    new int[] {0, 512, 1024, 2048, 4096, 8192}, true),
+            // Built-in engine fixes use the supported engine build only where their target is verified.
             new Setting("Remove tick limit", "remove_tick_rate_limit", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
-            new Setting("Button-tap timing", "fix_button_tap_tick_rate", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
-            new Setting("Prefer loose files", "prefer_loose_files", new String[] {"Off", "On"},
                     new int[] {0, 1}, true),
             new Setting("Developer menu", "unlock_dev_menu", new String[] {"Off", "On"},
                     new int[] {0, 1}, true),
             new Setting("Reported VRAM", "vram_report_mb",
                     new String[] {"DXVK default", "512 MiB", "1 GiB", "2 GiB", "3 GiB"},
                     new int[] {0, 512, 1024, 2048, 3072}, true),
-            new Setting("Dump original textures", "dump_textures", new String[] {"Off", "On"},
-                    new int[] {0, 1}, true),
     };
 
     // Presets cover port graphics plus shadow/quality options. AA, FPS, battery and controls stay independent.

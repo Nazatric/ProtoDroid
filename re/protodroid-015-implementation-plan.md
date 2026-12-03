@@ -1,6 +1,6 @@
 # ProtoDroid 0.15 — implementation plan
 
-This plan follows `re/protodroid-015-research-plan.md`. Changes are batched, tested locally, committed on `arena/78b126d7-protodroid`, and finally validated by the real ARM64 workflow on the exact candidate commit. Do not merge, create a PR, dispatch a release, or publish an APK.
+Archived historical plan following `re/protodroid-015-research-plan.md`. Its branch restrictions and mod-platform implementation scope are no longer current; the mod platform was removed later. See [README.md](../README.md) and [engine-fixes.md](engine-fixes.md) for the current product surface and retained engine fixes.
 
 ## Batch A — focused live settings, launcher help, and updater
 

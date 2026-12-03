@@ -43,7 +43,6 @@ final class SetupView extends View {
         void onCheckAgain();
         void onPlay();
         void onDrivers();
-        void onMods();
         void onTouchLayout();
         void onDiagnostics();
         void onExit();
@@ -100,7 +99,6 @@ final class SetupView extends View {
     private static final int ACTION_DRIVERS = 14;
     private static final int ACTION_UPDATE_RELEASES = 15;
     private static final int ACTION_TOUR = 16;
-    private static final int ACTION_MODS = 17;
     private static final int ACTION_TOUCH_LAYOUT = 18;
     private static final int ACTION_DIAGNOSTICS = 19;
     private static final int SETTING_ACTION_BASE = 32;
@@ -137,9 +135,7 @@ final class SetupView extends View {
     private final RectF settingsDoneBounds = new RectF();
     private final RectF settingsListBounds = new RectF();
     private final RectF driverBounds = new RectF();
-    private final RectF modBounds = new RectF();
     private final RectF headerDriverBounds = new RectF();
-    private final RectF headerModBounds = new RectF();
     private final RectF logoBounds = new RectF();
     private final RectF updateBounds = new RectF();
     private final RectF updateReleasesBounds = new RectF();
@@ -617,13 +613,8 @@ final class SetupView extends View {
 
         exitBounds.set(right - 96f * u, top + 8f * u, right, top + 38f * u);
         headerDriverBounds.setEmpty();
-        headerModBounds.setEmpty();
         if (!settingsOpen && right - left >= 520f * u) {
             headerDriverBounds.set(exitBounds.left - 102f * u, top + 8f * u, exitBounds.left - 8f * u, top + 38f * u);
-            headerModBounds.set(headerDriverBounds.left - 88f * u, top + 8f * u,
-                    headerDriverBounds.left - 8f * u, top + 38f * u);
-            drawButton(canvas, ACTION_MODS, headerModBounds, "MODS", BUTTON_GHOST,
-                    true, false, u, now, 13f);
             drawButton(canvas, ACTION_DRIVERS, headerDriverBounds, "DRIVERS", BUTTON_GHOST,
                     true, false, u, now, 13f);
         }
@@ -1362,19 +1353,14 @@ final class SetupView extends View {
         float listTop = presetTop + presetRows * presetHeight + (presetRows - 1) * presetGap + 12f * u;
         float doneWidth = Math.min(160f * u, width * 0.30f);
         float driverWidth = Math.min(150f * u, width * 0.25f);
-        float modWidth = Math.min(120f * u, width * 0.21f);
         settingsDoneBounds.set(right - doneWidth, bottom - 38f * u, right, bottom);
         driverBounds.set(settingsDoneBounds.left - driverWidth - 8f * u, bottom - 38f * u,
                 settingsDoneBounds.left - 8f * u, bottom);
-        modBounds.set(driverBounds.left - modWidth - 8f * u, bottom - 38f * u,
-                driverBounds.left - 8f * u, bottom);
-        drawButton(canvas, ACTION_MODS, modBounds, "MODS", BUTTON_NORMAL,
-                true, false, u, now, dt);
         drawButton(canvas, ACTION_DRIVERS, driverBounds, "DRIVERS", BUTTON_PRIMARY,
                 true, false, u, now, dt);
         drawButton(canvas, ACTION_SETTINGS_DONE, settingsDoneBounds, "DONE", BUTTON_NORMAL,
                 true, false, u, now, dt);
-        float noteWidth = Math.max(1f, modBounds.left - left - 12f * u);
+        float noteWidth = Math.max(1f, driverBounds.left - left - 12f * u);
         int focusedSetting = settingForAction(focusedAction);
         int pressedSetting = settingForAction(pressedAction);
         boolean helpVisible = helpSetting >= 0 && (focusedSetting == helpSetting || pressedSetting == helpSetting
@@ -1525,14 +1511,12 @@ final class SetupView extends View {
         if (exitBounds.contains(x, y)) return ACTION_EXIT;
         if (!settingsOpen && logoBounds.contains(x, y)) return ACTION_TOUR;
         if (!settingsOpen && headerDriverBounds.contains(x, y)) return ACTION_DRIVERS;
-        if (!settingsOpen && headerModBounds.contains(x, y)) return ACTION_MODS;
         if (settingsOpen) {
             for (int i = 0; i < presetBounds.length; i++) {
                 if (presetBounds[i].contains(x, y)) return ACTION_PRESET_LOW + i;
             }
             if (settingsDoneBounds.contains(x, y)) return ACTION_SETTINGS_DONE;
             if (driverBounds.contains(x, y)) return ACTION_DRIVERS;
-            if (modBounds.contains(x, y)) return ACTION_MODS;
             if (settingsListBounds.contains(x, y)) {
                 for (int i = 0; i < gameSettings.settings.length; i++) {
                     if (gameSettings.settings[i].key.equals("touch_layout")
@@ -1632,10 +1616,6 @@ final class SetupView extends View {
             listener.onDrivers();
             return;
         }
-        if (action == ACTION_MODS) {
-            listener.onMods();
-            return;
-        }
         if (action == ACTION_TOUCH_LAYOUT) {
             listener.onTouchLayout();
             return;
@@ -1716,7 +1696,6 @@ final class SetupView extends View {
                     settingsOrder.add(SETTING_ACTION_BASE + i * 2 + 1);
                 }
             }
-            settingsOrder.add(ACTION_MODS);
             settingsOrder.add(ACTION_DRIVERS);
             settingsOrder.add(ACTION_SETTINGS_DONE);
             settingsOrder.add(ACTION_EXIT);
@@ -1725,15 +1704,15 @@ final class SetupView extends View {
         } else if (launcherMode()) {
             order = updateState.visible() && updateState.canPress()
                     ? new int[] {ACTION_UPDATE, ACTION_SETTINGS, ACTION_PLAY, ACTION_UPDATE_RELEASES,
-                            ACTION_DIAGNOSTICS, ACTION_MODS, ACTION_DRIVERS, ACTION_EXIT}
+                            ACTION_DIAGNOSTICS, ACTION_DRIVERS, ACTION_EXIT}
                     : new int[] {ACTION_SETTINGS, ACTION_PLAY, ACTION_UPDATE_RELEASES,
-                            ACTION_DIAGNOSTICS, ACTION_MODS, ACTION_DRIVERS, ACTION_EXIT};
+                            ACTION_DIAGNOSTICS, ACTION_DRIVERS, ACTION_EXIT};
         } else {
             order = updateState.visible() && updateState.canPress()
                     ? new int[] {ACTION_UPDATE, ACTION_ALLOW, ACTION_CHECK, ACTION_UPDATE_RELEASES,
-                            ACTION_DIAGNOSTICS, ACTION_MODS, ACTION_DRIVERS, ACTION_EXIT}
+                            ACTION_DIAGNOSTICS, ACTION_DRIVERS, ACTION_EXIT}
                     : new int[] {ACTION_ALLOW, ACTION_CHECK, ACTION_UPDATE_RELEASES,
-                            ACTION_DIAGNOSTICS, ACTION_MODS, ACTION_DRIVERS, ACTION_EXIT};
+                            ACTION_DIAGNOSTICS, ACTION_DRIVERS, ACTION_EXIT};
         }
         int index = -1;
         for (int i = 0; i < order.length; i++) if (order[i] == current) index = i;

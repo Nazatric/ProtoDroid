@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b090a">
+  <meta name="description" content="Support ProtoDroid, the community-built Android port of Prototype (2009). Optional GitHub Sponsors and UPI links.">
+  <meta property="og:title" content="Support ProtoDroid">
+  <meta property="og:description" content="ProtoDroid is a community-built Android port. Support is optional and helps the project continue.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="support/protodroid-icon.png">
+  <title>Support ProtoDroid · Prototype on Android</title>
+  <link rel="icon" type="image/png" href="support/protodroid-icon.png">
+  <link rel="apple-touch-icon" href="support/protodroid-icon.png">
+  <link rel="preload" as="image" href="support/upi-qr-49.png">
+  <link rel="preload" as="image" href="support/upi-qr-99.png">
+  <link rel="preload" as="image" href="support/upi-qr-199.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b090a;
+      --card: #171112;
+      --surface: #211718;
+      --line: rgba(255, 235, 231, 0.13);
+      --text: #fff5f3;
+      --muted: #c1abaa;
+      --accent: #ff493f;
+      --accent-bright: #ff786b;
+      --gold: #ffd29a;
+      --ink: #260d0b;
+      --radius: 28px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100svh;
+      padding: 34px 16px 48px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      width: 430px;
+      height: 430px;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      top: -210px;
+      left: -160px;
+      background: radial-gradient(circle, rgba(210, 24, 24, .45), transparent 70%);
+    }
+    body::after {
+      right: -210px;
+      bottom: -220px;
+      background: radial-gradient(circle, rgba(255, 117, 72, .2), transparent 70%);
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 500px;
+      padding: 25px 22px 21px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(160deg, rgba(255,255,255,.055), transparent 42%),
+        linear-gradient(180deg, #1b1314, var(--card));
+      box-shadow: 0 28px 72px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.06);
+      animation: rise 420ms cubic-bezier(.2,.8,.25,1) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    .hero { display: flex; align-items: center; gap: 14px; }
+    .icon-wrap { flex: none; width: 60px; height: 60px; }
+    .hero img {
+      display: block;
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    h1 { margin: 0; font-size: 1.2rem; line-height: 1.25; letter-spacing: -.02em; }
+    .by { margin: 4px 0 0; color: var(--muted); font-size: .83rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 21px; }
+    .badge {
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 120, 107, .23);
+      border-radius: 999px;
+      background: rgba(255, 73, 63, .09);
+      color: #ffb7af;
+      font-size: .72rem;
+      font-weight: 650;
+    }
+    .badge.gold {
+      border-color: rgba(255, 210, 154, .2);
+      background: rgba(255, 210, 154, .07);
+      color: var(--gold);
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 7vw, 2.25rem);
+      line-height: 1.12;
+      letter-spacing: -.045em;
+      background: linear-gradient(100deg, #fff 12%, #ffb6a8 62%, #ffd29a 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .lede { margin: 0 0 20px; color: var(--muted); font-size: .94rem; }
+    .label {
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    .amounts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 17px;
+    }
+    .amounts button {
+      min-height: 48px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255,255,255,.035);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+    .amounts button:hover { transform: translateY(-1px); border-color: rgba(255,120,107,.55); }
+    .amounts button[aria-pressed="true"] {
+      border-color: transparent;
+      background: linear-gradient(135deg, #ff7568, var(--accent));
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(210,24,24,.25);
+    }
+    .qr-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 15px;
+      margin-bottom: 13px;
+      border: 1px solid var(--line);
+      border-radius: 23px;
+      background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+    }
+    .qr-card img {
+      display: block;
+      width: min(214px, 70vw);
+      height: auto;
+      aspect-ratio: 1;
+      padding: 10px;
+      border-radius: 17px;
+      background: #fff;
+      image-rendering: pixelated;
+      box-shadow: 0 12px 28px rgba(0,0,0,.38);
+    }
+    .qr-card .caption { color: var(--muted); font-size: .8rem; text-align: center; }
+    .idrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.035);
+    }
+    .upi-app {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+    .idrow code {
+      flex: 1;
+      min-width: 0;
+      padding-left: 2px;
+      overflow: hidden;
+      color: var(--text);
+      font: 650 .96rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .copy {
+      flex: none;
+      min-height: 42px;
+      padding: 0 13px;
+      border: 1px solid rgba(255,120,107,.24);
+      border-radius: 12px;
+      background: rgba(255,73,63,.1);
+      color: #ffb7af;
+      font: inherit;
+      font-size: .84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy:hover { background: rgba(255,73,63,.18); }
+    .pay {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 56px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #ff7568, #db2525 60%, #b8141b);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: .005em;
+      text-decoration: none;
+      box-shadow: 0 14px 30px rgba(180,20,27,.32);
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+    .pay:hover { transform: translateY(-1px); box-shadow: 0 18px 36px rgba(180,20,27,.4); }
+    .pay svg { width: 20px; height: 20px; }
+    .pay-note {
+      margin: 11px 0 19px;
+      color: var(--muted);
+      font-size: .79rem;
+      text-align: center;
+    }
+    .pay-note strong { color: var(--text); }
+    .disclaimer {
+      margin: 0 0 18px;
+      padding: 11px 13px;
+      border-left: 2px solid rgba(255,73,63,.65);
+      background: rgba(255,73,63,.045);
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px 17px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+      font-size: .83rem;
+    }
+    footer a { color: #ff9e93; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 370px) {
+      body { padding: 16px 10px 28px; }
+      main { padding: 20px 15px 17px; border-radius: 23px; }
+      .amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <span class="icon-wrap"><img src="support/protodroid-icon.png" alt="ProtoDroid icon"></span>
+      <div>
+        <h1>ProtoDroid</h1>
+        <p class="by">Prototype (2009) // community-built for Android</p>
+      </div>
+    </header>
+
+    <div class="badges" aria-label="Project details">
+      <span class="badge">Free to download</span>
+      <span class="badge">Open source</span>
+      <span class="badge gold">Support is optional</span>
+    </div>
+
+    <h2>Back the port, if you like</h2>
+    <p class="lede">
+      ProtoDroid brings the original PC game to Android. Optional tips help with device testing,
+      compatibility work, and the time it takes to keep the project moving. Thank you for being here.
+    </p>
+
+    <p class="label" id="amount-label">Choose a tip amount</p>
+    <div class="amounts" role="group" aria-labelledby="amount-label">
+      <button type="button" data-amount="0" aria-pressed="true">Any amount</button>
+      <button type="button" data-amount="49" aria-pressed="false">₹49</button>
+      <button type="button" data-amount="99" aria-pressed="false">₹99</button>
+      <button type="button" data-amount="199" aria-pressed="false">₹199</button>
+    </div>
+
+    <div class="qr-card">
+      <img id="qr" src="support/upi-qr.png" alt="UPI QR code for nazaqat@fam">
+      <span class="caption" id="qr-caption">Scan with any UPI app; enter any amount you choose.</span>
+    </div>
+
+    <div class="idrow">
+      <img class="upi-app" src="support/fampay.png" alt="">
+      <code id="upi-id">nazaqat@fam</code>
+      <button class="copy" id="copy-id" type="button">Copy UPI ID</button>
+    </div>
+
+    <a class="pay" id="pay-link" href="upi://pay?pa=nazaqat%40fam&amp;pn=Nazakat&amp;cu=INR">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 12.5 20 5l-3.4 14.2-4.6-4-2.6 3.1-.4-4.6L4 12.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      Open UPI app
+    </a>
+    <p class="pay-note">
+      UPI ID <strong>nazaqat@fam</strong> works with FamPay, Google Pay, PhonePe, Paytm and other UPI apps.
+    </p>
+    <p class="disclaimer">
+      Please check the recipient and amount in your payment app before confirming. Contributions are voluntary;
+      there are no paid features or in-game rewards. ProtoDroid is an independent fan project, not affiliated
+      with or endorsed by Activision or Radical Entertainment. The APK does not include game files.
+    </p>
+
+    <footer>
+      <a href="https://github.com/Nazatric/ProtoDroid">Source code</a>
+      <a href="https://github.com/Nazatric/ProtoDroid/releases/latest">Download</a>
+      <a href="https://github.com/sponsors/Nazatric">GitHub Sponsors</a>
+      <a href="https://github.com/Nazatric/ProtoDroid#readme">Project guide</a>
+    </footer>
+    <p class="sr" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    (function () {
+      var upiId = "nazaqat@fam";
+      var basePayment = "upi://pay?pa=" + encodeURIComponent(upiId) +
+        "&pn=" + encodeURIComponent("Nazakat") + "&cu=INR";
+      var payLink = document.getElementById("pay-link");
+      var qr = document.getElementById("qr");
+      var caption = document.getElementById("qr-caption");
+      var amountButtons = Array.prototype.slice.call(document.querySelectorAll(".amounts button"));
+      var copyButton = document.getElementById("copy-id");
+      var status = document.getElementById("status");
+
+      function selectAmount(button) {
+        var amount = Number(button.getAttribute("data-amount"));
+        amountButtons.forEach(function (item) {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        if (amount > 0) {
+          payLink.href = basePayment + "&am=" + amount + "&tn=ProtoDroid%20support";
+          qr.src = "support/upi-qr-" + amount + ".png";
+          qr.alt = "UPI QR code for " + upiId + " with " + amount + " rupees filled in";
+          caption.textContent = "Scan with any UPI app; ₹" + amount + " will be filled in.";
+        } else {
+          payLink.href = basePayment;
+          qr.src = "support/upi-qr.png";
+          qr.alt = "UPI QR code for " + upiId;
+          caption.textContent = "Scan with any UPI app; enter any amount you choose.";
+        }
+      }
+      amountButtons.forEach(function (button) {
+        button.addEventListener("click", function () { selectAmount(button); });
+      });
+
+      function copySucceeded() {
+        status.textContent = "UPI ID copied to the clipboard.";
+        copyButton.textContent = "Copied";
+        window.setTimeout(function () { copyButton.textContent = "Copy UPI ID"; }, 1600);
+      }
+      function copyFallback() {
+        var field = document.createElement("input");
+        field.value = upiId;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        try {
+          if (!document.execCommand("copy")) throw new Error("copy not available");
+          copySucceeded();
+        } catch (error) {
+          status.textContent = "Copy failed. The UPI ID is " + upiId;
+        }
+        document.body.removeChild(field);
+      }
+      copyButton.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(upiId).then(copySucceeded, copyFallback);
+        } else {
+          copyFallback();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

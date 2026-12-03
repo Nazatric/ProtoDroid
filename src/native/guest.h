@@ -56,11 +56,6 @@ GuestThread* CurrentThread();
 GuestThread* AttachThread(uint32_t stack_size);
 // Hang diagnostics (watchdog.cpp): guest threads register themselves; the watchdog watches the frame counter.
 void RegisterGuestThread();
-// Count of computed guest calls retired so far (runtime.cpp), sampled by the watchdog to tell a stuck thread from a
-// thread that is running but not presenting.
-uint64_t GuestCallTotal();
-// Logs each guest thread's most recent computed calls (runtime.cpp), which is what names a loop that never parks.
-void LogGuestDispatchTraces();
 
 // ---- calls into guest code ----
 // Calls the recompiled function at `va` with stdcall/cdecl arguments on the current guest thread's stack; returns
@@ -68,9 +63,6 @@ void LogGuestDispatchTraces();
 uint32_t GuestCall(uint32_t va, std::initializer_list<uint32_t> args, uint32_t ecx = 0, uint32_t* edx_out = nullptr);
 // Variant for a native hook entered from recompiled code: nests the guest call below the supplied active context.
 uint32_t GuestCallNested(Ctx* outer, uint32_t va, std::initializer_list<uint32_t> args, uint32_t ecx = 0);
-// Dynamic-argument variant used by the versioned native plugin ABI. `outer` is optional for an engine-thread call.
-uint32_t GuestCallArray(Ctx* outer, uint32_t va, const uint32_t* args, size_t count, uint32_t ecx = 0);
-
 // ---- imports (imports.cpp) ----
 // An import handler runs with the guest return address at [esp] and the arguments above it.
 using ImportFn = void (*)(Ctx*);

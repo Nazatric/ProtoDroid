@@ -1,6 +1,7 @@
 package com.protodroid;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.system.ErrnoException;
@@ -21,6 +22,8 @@ import org.libsdl.app.SDLSurface;
 
 /** SDL's activity running the native port (libmain.so: the recompiled engine and its platform layer). */
 public class ProtoActivity extends SDLActivity {
+    private TouchControls touchControls;
+
     @Override
     protected String[] getLibraries() {
         return new String[] {"SDL2", "FAudio", "dxvk_d3d9", modernCpu() ? "main" : "main_v80"};
@@ -93,7 +96,6 @@ public class ProtoActivity extends SDLActivity {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
         }
         prepareVulkanDriver();
-        ModManager.prepareForLaunch(this);
         // The native side loads the bundled Vulkan driver (Turnip, on Adreno) from the extracted libraries.
         try {
             Os.setenv("PROTODROID_NATIVE_LIB_DIR", getApplicationInfo().nativeLibraryDir, true);
@@ -102,24 +104,15 @@ public class ProtoActivity extends SDLActivity {
         }
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);  // no dimming while playing
-        if (isDiagnosticTour() && "precompile".equals(Os.getenv("PROTODROID_TOUR_PURPOSE"))) {
-            // One-click shader precompile: the tour injects its own input, so the on-screen controls are
-            // replaced by the styled loading screen. The relaunch on completion is owned by SetupActivity
-            // in the launcher process; this tour process ends itself the moment the run finishes.
-            addContentView(new ShaderPrecompileOverlay(this), new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            // On-screen controls above SDL's surface; they feed SDL keyboard and mouse input.
-            addContentView(new TouchControls(this), new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            // In-game mod settings: the left-edge handle opens the live panel (only when mods
-            // with options are enabled). Passes touches through everywhere outside its controls.
-            addContentView(new ModPanel(this), new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        // On-screen controls above SDL's surface; they feed SDL keyboard and mouse input.
+        touchControls = new TouchControls(this);
+        addContentView(touchControls, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private static boolean isDiagnosticTour() {
-        return "1".equals(Os.getenv("PROTODROID_DIAGNOSTIC_TOUR"));
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (touchControls != null) touchControls.onActivityResult(requestCode, resultCode, data);
     }
 }

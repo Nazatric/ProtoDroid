@@ -1,6 +1,6 @@
 # ProtoDroid 0.14 follow-up — implementation plan
 
-Status: planned before the follow-up edits. Original game files and the supplied Prototype Fix archive remain read-only; research is performed on copies. This plan does not claim physical-device validation or unchanged x86 ASI/DLL compatibility.
+Status: archived historical plan, written before the follow-up edits. Original game files and the supplied Prototype Fix archive remain read-only; research is performed on copies. The mod platform described here is no longer shipped; current retained engine fixes are documented in [engine-fixes.md](engine-fixes.md). This plan does not claim physical-device validation or unchanged x86 ASI/DLL compatibility.
 
 ## Evidence reviewed
 

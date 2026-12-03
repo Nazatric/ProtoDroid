@@ -24,7 +24,7 @@ assert "android.webkit" not in activity and "androidx" not in activity
 assert "DiagnosticsActivity.class" in setup and "onDiagnostics()" in setup
 assert 'drawButton(canvas, ACTION_DIAGNOSTICS' in view
 assert "listener.onDiagnostics()" in view
-assert view.count("ACTION_DIAGNOSTICS, ACTION_MODS, ACTION_DRIVERS, ACTION_EXIT") == 4
+assert view.count("ACTION_DIAGNOSTICS, ACTION_DRIVERS, ACTION_EXIT") == 4
 assert 'android:name="com.protodroid.DiagnosticsActivity"' in manifest
 
 harness = r'''package com.protodroid;

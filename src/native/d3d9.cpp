@@ -31,8 +31,8 @@
 #include "d3d9_dxt.h"
 #include "d3d9_state.h"
 #include "diagnostics.h"
-#include "mod_platform.h"
 #include "present_stats.h"
+#include "render_resolution.h"
 
 namespace native {
 
@@ -375,21 +375,11 @@ uint32_t ShadowLock(void* object, uint32_t sub, void* host, uint32_t size, DWORD
     return s.guest;
 }
 
-void ShadowUnlock(void* object, uint32_t sub, const D3DSURFACE_DESC* texture_desc = nullptr,
-                  bool release_scratch = false) {
+void ShadowUnlock(void* object, uint32_t sub, bool release_scratch = false) {
     std::lock_guard<std::recursive_mutex> lock(g_mutex);
     auto it = g_shadows.find({object, sub});
     if (it == g_shadows.end() || !it->second.host) return;
     Shadow& s = it->second;
-    if (texture_desc && s.full) {
-        uint32_t rows = IsBlockCompressed(texture_desc->Format) ? (texture_desc->Height + 3) / 4
-                                                                : texture_desc->Height;
-        uint32_t pitch = rows ? s.size / rows : 0;
-        if (rows && pitch * rows == s.size) {
-            ModTexturesReplace(object, sub, uint32_t(texture_desc->Format), texture_desc->Width,
-                               texture_desc->Height, pitch, Ptr<void>(s.guest), s.write_back);
-        }
-    }
     D3D9ShadowCopyBack(s.host, Ptr<void>(s.guest), s.size, s.write_back);
     if (release_scratch) {
         // Adapted static textures do not need their upload buffer after the last consumer has run. Large entries
@@ -582,16 +572,11 @@ HRESULT AdaptedLockRect(void* tex, uint32_t sub, const TexAdapt& a, UINT level, 
 }
 
 // Returns true when the lock was a decoded or dropped one (the host level, if any, must still be unlocked).
-bool AdaptedUnlock(void* tex, uint32_t sub, bool* host_locked, bool texture_2d = false) {
+bool AdaptedUnlock(void* tex, uint32_t sub, bool* host_locked) {
     std::lock_guard<std::recursive_mutex> lock(g_mutex);
     auto it = g_adapted_locks.find({tex, sub});
     if (it == g_adapted_locks.end() || !it->second.guest) return false;
     AdaptedLock& l = it->second;
-    // Decoded/dropped read-only locks do not receive a guest-input copy in this path. Only writable full locks have
-    // authoritative original pixels to hash; read-only locks must never establish identity from scratch memory.
-    if (texture_2d && l.full && l.write_back) {
-        ModTexturesReplace(tex, sub, uint32_t(l.format), l.width, l.height, l.pitch, Ptr<void>(l.guest), true);
-    }
     *host_locked = l.host != nullptr;
     if (l.host) {
         if (l.write_back) {
@@ -603,9 +588,9 @@ bool AdaptedUnlock(void* tex, uint32_t sub, bool* host_locked, bool texture_2d =
         }
         l.host = nullptr;
     }
-    // The D3D lock pointer is invalid after UnlockRect. Release the compressed guest copy only after mod
-    // replacement and decoding have consumed it; this bounds static-texture upload memory instead of retaining one
-    // scratch allocation per subresource for the texture's entire lifetime.
+    // The D3D lock pointer is invalid after UnlockRect. Release the compressed guest copy after decoding has
+    // consumed it; this bounds static-texture upload memory instead of retaining one scratch allocation per
+    // subresource for the texture's entire lifetime.
     HeapFree(l.guest);
     g_adapted_locks.erase(it);
     return true;
@@ -622,9 +607,8 @@ void ForgetResource(void* host) {
             it = g_adapted_locks.erase(it);
         }
     }
-    // Unlock paths hold g_mutex before taking the texture mutex. Clean textures only after releasing g_mutex so
-    // resource destruction cannot invert that order on a multithreaded D3D9 client.
-    ModTexturesForget(host);
+    // Lock paths hold g_mutex while accessing the adapter table; resource destruction removes the same state under
+    // that lock before releasing the host resource.
 }
 
 // Guest view of a level description: guest size and format.
@@ -636,9 +620,9 @@ void AdaptDesc(const TexAdapt& a, UINT level, D3DSURFACE_DESC* d) {
 
 
 // ---- display modes ----
-// With override_modes (default on Android) the engine sees modes of the render resolution instead of the screen's:
-// the render size (render_height) first, then 540p/720p/900p/1080p at the screen's aspect ratio. Its default
-// fullscreen choice, the back buffer and the window client area then agree, and touch coordinates map 1:1.
+// With override_modes (default on Android) the engine sees modes of the render target instead of the physical screen:
+// the current client size first, then 540p/720p/900p/1080p heights using the fullscreen window's aspect ratio. The
+// back buffer therefore fills the display without stretching the scene on ultrawide devices.
 bool OverrideModes() {
 #ifdef __ANDROID__
     static const bool on = SettingInt("override_modes", 1) != 0;
@@ -654,9 +638,10 @@ std::vector<D3DDISPLAYMODE> Modes() {
         int cw, ch;
         ClientSize(&cw, &ch);
         modes.push_back({UINT(cw), UINT(ch), 60, D3DFMT_X8R8G8B8});
-        for (UINT h : {540u, 720u, 900u, 1080u}) {
-            UINT w = (UINT(uint64_t(h) * UINT(cw) / UINT(ch)) + 4) & ~7u;
-            if (h != UINT(ch)) modes.push_back({w, h, 60, D3DFMT_X8R8G8B8});
+        for (int h : {540, 720, 900, 1080}) {
+            int w = 0, exact_height = 0;
+            if (RenderDimensionsForHeight(h, cw, ch, &w, &exact_height) && exact_height != ch)
+                modes.push_back({UINT(w), UINT(exact_height), 60, D3DFMT_X8R8G8B8});
         }
     }
     return modes;
@@ -1084,7 +1069,6 @@ M(IDirect3DDevice9, CreateTexture) {
     if (timing) RecordTextureTiming(g_create_timing, std::chrono::steady_clock::now() - create_start);
     if (SUCCEEDED(hr)) {
         RecordTextureCreated(a);
-        ModTexturesTrack(tex, usage == 0);  // static 2D uploads only; no dynamic or render-target textures
         if (a.skip || a.decode) {
             std::lock_guard<std::recursive_mutex> lock(g_mutex);
             g_adapt[tex] = a;
@@ -1200,25 +1184,12 @@ M(IDirect3DTexture9, UnlockRect) {
     uint32_t level = Arg(c, 1);
     const TexAdapt* a = AdaptOf(t);
     bool host_locked = true;
-    if (a && AdaptedUnlock(t, level, &host_locked, true)) {
+    if (a && AdaptedUnlock(t, level, &host_locked)) {
         Return(c, host_locked ? uint32_t(TimedTextureUpload([&] { return t->UnlockRect(level - a->skip); })) : 0u, 2);
         return;
     }
-    if (ModTexturesEnabled()) {
-        D3DSURFACE_DESC guest_desc{};
-        if (a) {
-            guest_desc.Format = a->format;
-            guest_desc.Width = level < 32 ? std::max(1u, a->width >> level) : 1;
-            guest_desc.Height = level < 32 ? std::max(1u, a->height >> level) : 1;
-        } else {
-            t->GetLevelDesc(level, &guest_desc);
-        }
-        ShadowUnlock(t, level, &guest_desc, a != nullptr);
-    } else {
-        // Ordinary Play keeps the original unlock route and avoids a DXVK description query. Adapted static
-        // textures still release their completed upload scratch; all other shadows remain reusable.
-        ShadowUnlock(t, level, nullptr, a != nullptr);
-    }
+    // Adapted static textures release completed scratch storage; ordinary shadows remain reusable.
+    ShadowUnlock(t, level, a != nullptr);
     Return(c, uint32_t(TimedTextureUpload([&] { return t->UnlockRect(a ? level - a->skip : level); })), 2);
 }
 M(IDirect3DCubeTexture9, LockRect) {
@@ -1254,7 +1225,7 @@ M(IDirect3DCubeTexture9, UnlockRect) {
                3);
         return;
     }
-    ShadowUnlock(t, face * 64 + level, nullptr, a != nullptr);
+    ShadowUnlock(t, face * 64 + level, a != nullptr);
     Return(c,
            uint32_t(TimedTextureUpload(
                [&] { return t->UnlockRect(D3DCUBEMAP_FACES(face), a ? level - a->skip : level); })),
